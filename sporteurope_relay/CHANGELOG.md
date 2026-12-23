@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- New: landscape fullscreen on iPhone despite rotation lock
+
 ## 0.5.3
 
 - Maintenance and dependency updates
