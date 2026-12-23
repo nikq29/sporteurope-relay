@@ -15,6 +15,11 @@ Holt **einen** Sporteurope-Livestream und verteilt ihn im Heimnetz an mehrere Fe
 3. Browser: `https://huskies.deine-domain.de/` – Benutzername beliebig, dazu das Passwort.
    VLC: `https://huskies:PASSWORT@huskies.deine-domain.de/live.m3u8`
 
+## Vollbild auf dem iPhone
+Gilt für Safari und Chrome. Spiel starten, dann **Vollbild** oben rechts antippen: Das Bild wird quer angezeigt, auch bei aktiver
+Drehsperre. Antippen blendet die Knöpfe ein und aus. Das Vollbild-Symbol in der Wiedergabeleiste
+gehört zu iOS und bleibt bei aktiver Drehsperre hochkant.
+
 ## AirPlay und Chromecast
 - **AirPlay** (iPhone, iPad, Mac mit Safari): Spiel starten, dann AirPlay-Knopf oben rechts oder in der Wiedergabeleiste.
   Funktioniert im Heimnetz und über die Domain.

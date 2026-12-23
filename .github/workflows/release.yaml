@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - sporteurope_relay/**
+      - '!sporteurope_relay/CHANGELOG.md'
       - '!sporteurope_relay/DOCS.md'
       - '!sporteurope_relay/translations/**'
 
@@ -63,6 +64,25 @@ jobs:
 
           sed -i "s/^version: \".*\"/version: \"$next\"/" "$config"
           echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "last_tag=$last_tag" >> "$GITHUB_OUTPUT"
+
+      # Home Assistant shows this file in the add-on's update dialog.
+      - name: Update changelog
+        if: steps.bump.outputs.last_tag != ''
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+          LAST_TAG: ${{ steps.bump.outputs.last_tag }}
+        run: |
+          set -euo pipefail
+          file=sporteurope_relay/CHANGELOG.md
+          entries=$(git log --no-merges "$LAST_TAG"..HEAD --format='%s' | sed -nE \
+            -e 's/^feat(\([^)]*\))?!?: */- New: /p' \
+            -e 's/^(fix|perf)(\([^)]*\))?!?: */- Fixed: /p')
+          {
+            printf '# Changelog\n\n## %s\n\n%s\n' "$VERSION" "${entries:-- Maintenance and dependency updates}"
+            tail -n +2 "$file"
+          } > "$RUNNER_TEMP/changelog.md"
+          cp "$RUNNER_TEMP/changelog.md" "$file"
 
       - name: Commit, tag and release
         env:
