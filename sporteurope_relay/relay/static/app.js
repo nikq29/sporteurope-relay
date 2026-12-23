@@ -30,6 +30,11 @@
   var airplayButton = document.getElementById("airplay-button");
   var remoteButton = document.getElementById("remote-button");
   var castButton = document.getElementById("cast-button");
+  // Every iPhone browser (Safari, Chrome, ...) is WebKit. "Request desktop site" makes it claim to be a Mac.
+  var IPHONE = /iPhone|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 500);
+  var fullscreenButton = document.getElementById("fullscreen-button");
+  var toolbarTimer = null;
   var vlcUrl = document.getElementById("vlc-url");
 
   vlcUrl.textContent = location.origin + "/live.m3u8";
@@ -179,6 +184,7 @@
   function closePlayer(text) {
     clearInterval(statusTimer);
     if (hls) { hls.destroy(); hls = null; }
+    setBig(false);
     video.removeAttribute("src");
     video.load();
     player.hidden = true;
@@ -245,6 +251,32 @@
     video.remote.addEventListener("connect", function () { playerMessage.textContent = "Läuft auf dem Fernseher"; });
     video.remote.addEventListener("disconnect", function () { playerMessage.textContent = ""; });
   }
+
+  // --- iPhone: own fullscreen that is landscape even with the rotation lock on (see #player.big) ---
+  function showToolbar() {
+    clearTimeout(toolbarTimer);
+    player.classList.remove("idle");
+    toolbarTimer = setTimeout(function () { player.classList.add("idle"); }, 3000);
+  }
+  function setBig(on) {
+    clearTimeout(toolbarTimer);
+    player.classList.remove("idle");
+    player.classList.toggle("big", on);
+    video.controls = !on; // the native controls would offer the upright iOS fullscreen again
+    fullscreenButton.textContent = on ? "Verkleinern" : "Vollbild";
+    if (on) showToolbar();
+  }
+  fullscreenButton.hidden = !IPHONE;
+  fullscreenButton.addEventListener("click", function () { setBig(!player.classList.contains("big")); });
+  video.addEventListener("click", function () {
+    if (!player.classList.contains("big")) return;
+    if (video.paused) { // e.g. after a phone call: there is no native play button in this mode
+      var resumed = video.play();
+      if (resumed && resumed.catch) resumed.catch(function () {});
+    }
+    if (player.classList.contains("idle")) showToolbar();
+    else { clearTimeout(toolbarTimer); player.classList.add("idle"); }
+  });
 
   // --- AirPlay (Safari / iOS) ---
   if (APPLE) {
