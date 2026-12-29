@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from aiohttp import web
+from yarl import URL
 
 from relay.sporteurope_client import LoginFailed, SporteuropeError
 
@@ -37,12 +38,35 @@ _REALM = 'Basic realm="Sporteurope Relay", charset="UTF-8"'
 STREAM_TOKEN_TTL = 6 * 3600
 _CORS = {"Access-Control-Allow-Origin": "*"}  # Chromecast's receiver page loads the stream cross-origin
 
+# Names that only resolve inside a home network; everything else with a dot is a public domain.
+_LAN_SUFFIXES = (".local", ".lan", ".home", ".internal", ".localdomain", ".localhost", ".home.arpa", ".fritz.box")
+
 log = logging.getLogger(__name__)
 
 
+def _is_lan_host(host: str) -> bool:
+    """IP address, plain name or home-network domain, i.e. nothing an outsider can point at the relay.
+
+    A page on a public domain can re-resolve that domain to our LAN address (DNS rebinding) and then
+    talks to us as its own origin. The Host header still carries the public name.
+    """
+    try:
+        name = (URL(f"http://{host}").host or "").rstrip(".").lower()
+    except ValueError:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return bool(name) and ("." not in name or name == "fritz.box" or name.endswith(_LAN_SUFFIXES))
+
+
 def _from_tunnel(request: web.Request) -> bool:
-    """Cloudflared always adds Cf-* headers; anything else from a non-private address is external too."""
+    """Cloudflared always adds Cf-* headers; a public address or a public host name is external too."""
     if "Cf-Connecting-Ip" in request.headers or "Cf-Ray" in request.headers:
+        return True
+    host = request.headers.get("Host")  # browsers always send it
+    if host is not None and not _is_lan_host(host):
         return True
     try:
         address = ipaddress.ip_address(request.remote or "")
@@ -56,6 +80,25 @@ def _client_id(request: web.Request) -> str:
     if _from_tunnel(request) and request.headers.get("Cf-Connecting-Ip"):
         return request.headers["Cf-Connecting-Ip"]
     return request.remote or "?"
+
+
+def _is_cross_site(request: web.Request) -> bool:
+    """True if another website's page sent this request. Non-browsers (curl, HA) send neither header."""
+    site = request.headers.get("Sec-Fetch-Site")  # only on https, but correct even if a proxy rewrites Host
+    if site is not None:
+        return site not in ("same-origin", "none")
+    origin = request.headers.get("Origin")
+    if origin is None:
+        return False
+    return origin.partition("://")[2].lower() != request.headers.get("Host", "").lower()
+
+
+@web.middleware
+async def _csrf_middleware(request, handler):
+    if request.method not in ("GET", "HEAD", "OPTIONS") and _is_cross_site(request):
+        log.warning("Blocked cross-site %s %s", request.method, request.path)
+        return web.Response(status=403, text="Anfrage von einer fremden Seite abgelehnt\n")
+    return await handler(request)
 
 
 def _basic_password(request: web.Request) -> str | None:
@@ -162,6 +205,8 @@ def create_app(client, relay, static_dir: Path = STATIC_DIR, *, remote_password:
         return web.json_response({"games": [g.to_json() for g in items], "error": None, "message": None})
 
     async def play(request):
+        if request.content_type != "application/json":  # a cross-site form cannot send JSON
+            return web.Response(status=415, text="Content-Type application/json erwartet\n")
         try:
             body = await request.json()
         except ValueError:
@@ -217,7 +262,7 @@ def create_app(client, relay, static_dir: Path = STATIC_DIR, *, remote_password:
             raise web.HTTPNotFound()
         return web.Response(body=data, content_type="video/mp2t", headers={"Cache-Control": "max-age=300", **_CORS})
 
-    app = web.Application(middlewares=[_remote_auth_middleware(remote_password, tokens)])
+    app = web.Application(middlewares=[_remote_auth_middleware(remote_password, tokens), _csrf_middleware])
     app.router.add_get("/", index)
     app.router.add_get("/api/games", games)
     app.router.add_post("/api/play", play)

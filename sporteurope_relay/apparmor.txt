@@ -1,0 +1,41 @@
+#include <tunables/global>
+
+# Only what the relay needs: Python, its own code, its files in /data and the network.
+# No capabilities, no other programs, no writes elsewhere. The Supervisor loads this file automatically.
+profile sporteurope_relay flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network unix stream,
+
+  signal (receive),
+
+  # Python and the relay
+  /usr/local/bin/python* mrix,
+  /usr/local/bin/ r,
+  /usr/local/lib/** mr,
+  /usr/lib/** mr,
+  /lib/** mr,
+  / r,
+  /app/ r,
+  /app/** r,
+  deny /app/** w,
+  deny /usr/** w,
+
+  # Name resolution, certificates, time zone, user lookup
+  /etc/** r,
+  /usr/share/** r,
+  @{PROC}/** r,
+  /sys/fs/cgroup/** r,
+  /sys/kernel/mm/transparent_hugepage/** r,
+
+  # Options from the Supervisor and the stored Sporteurope session
+  /data/ r,
+  /data/options.json r,
+  /data/sporteurope_session.json rw,
+  /data/sporteurope_session.json.tmp rw,
+}

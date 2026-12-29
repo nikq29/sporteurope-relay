@@ -32,6 +32,10 @@ gehört zu iOS und bleibt bei aktiver Drehsperre hochkant.
 Ohne gesetztes Passwort lehnt das Add-on jede Anfrage über den Tunnel ab. Nach 10 Fehlversuchen
 wird die jeweilige Adresse für 10 Minuten gesperrt. Im Heimnetz ist kein Passwort nötig.
 
+Als Heimnetz zählen Aufrufe über IP-Adresse, einfachen Namen (`homeassistant`) oder lokale Namen wie
+`homeassistant.local` und `….fritz.box`. Wer das Add-on im Heimnetz über eine öffentliche Domain aufruft
+(eigener DNS-Eintrag, anderer Reverse-Proxy), braucht ebenfalls das Passwort.
+
 ## Grenzen
 - Immer nur ein Spiel gleichzeitig; ein Spielwechsel gilt für alle Fernseher.
 - DRM-geschützte Streams werden nicht unterstützt.
