@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+
+- Fixed: confine the add-on with its own AppArmor profile
+- Fixed: other websites can no longer control the stream or fetch a stream link
+
 ## 0.6.0
 
 - New: landscape fullscreen on iPhone despite rotation lock
