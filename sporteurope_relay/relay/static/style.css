@@ -27,5 +27,5 @@ h1 { margin: 0 0 16px; font-size: 52px; }
 #cast-button[hidden] { display: none; }
 .tool { font: inherit; font-size: 22px; padding: 8px 18px; border-radius: 10px; border: 2px solid #fff6; background: #000a; color: #fff; cursor: pointer; }
 .tool:focus { outline: none; border-color: var(--accent); }
-@media (max-width: 500px) { #toolbar { right: 8px; gap: 8px; } .tool { font-size: 20px; padding: 8px 14px; } }
+@media (max-width: 500px) { #toolbar { right: 8px; gap: 8px; } .tool { font-size: 18px; padding: 8px 10px; } }
 #player-message { position: absolute; left: 48px; bottom: 32px; color: var(--accent); margin: 0; }

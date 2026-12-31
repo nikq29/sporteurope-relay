@@ -17,8 +17,8 @@ Holt **einen** Sporteurope-Livestream und verteilt ihn im Heimnetz an mehrere Fe
 
 ## Vollbild auf dem iPhone
 Gilt für Safari und Chrome. Spiel starten, dann **Vollbild** oben rechts antippen: Das Bild wird quer angezeigt, auch bei aktiver
-Drehsperre. Antippen blendet die Knöpfe ein und aus. Das Vollbild-Symbol in der Wiedergabeleiste
-gehört zu iOS und bleibt bei aktiver Drehsperre hochkant.
+Drehsperre. Antippen blendet die Knöpfe ein und aus. Die iOS-Wiedergabeleiste
+ist auf dem iPhone ausgeblendet, weil deren Vollbild bei aktiver Drehsperre hochkant bleibt.
 
 ## AirPlay und Chromecast
 - **AirPlay** (iPhone, iPad, Mac mit Safari): Spiel starten, dann AirPlay-Knopf oben rechts oder in der Wiedergabeleiste.

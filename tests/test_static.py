@@ -31,3 +31,17 @@ async def test_page_title_is_html_escaped(aiohttp_client):
     page = await (await tv.get("/")).text()
     assert "<script>x</script>" not in page
     assert "<h1>&lt;script&gt;x&lt;/script&gt; &amp; &quot;Co&quot;</h1>" in page
+
+
+async def test_changed_assets_get_a_new_url(aiohttp_client, tmp_path):
+    (tmp_path / "index.html").write_text('<link href="/static/style.css"><script src="/static/app.js"></script>')
+    (tmp_path / "style.css").write_text("a")
+    (tmp_path / "app.js").write_text("old")
+    tv = await aiohttp_client(create_app(StubClient(), StubRelay(), tmp_path))
+    before = await (await tv.get("/")).text()
+    assert '"/static/app.js?v=' in before and '"/static/style.css?v=' in before
+    (tmp_path / "app.js").write_text("new")
+    after = await (await tv.get("/")).text()
+    assert after != before
+    url = after.split('src="')[1].split('"')[0]
+    assert await (await tv.get(url)).text() == "new"

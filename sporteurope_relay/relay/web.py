@@ -3,6 +3,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import hashlib
 import html
 import ipaddress
 import logging
@@ -193,6 +194,12 @@ def create_app(client, relay, static_dir: Path = STATIC_DIR, *, remote_password:
     async def index(request):
         page = (static_dir / "index.html").read_text(encoding="utf-8")
         page = page.replace("%TITLE%", html.escape(title, quote=True))
+        # Browsers and Cloudflare may keep static files for days: a new URL per content makes updates arrive at once.
+        for name in ("app.js", "style.css"):
+            url = f'"/static/{name}"'
+            if url in page:
+                digest = hashlib.sha256((static_dir / name).read_bytes()).hexdigest()[:12]
+                page = page.replace(url, f'"/static/{name}?v={digest}"')
         return web.Response(text=page, content_type="text/html", headers=_NO_CACHE)
 
     async def games(request):

@@ -34,6 +34,7 @@
   var IPHONE = /iPhone|iPod/.test(navigator.userAgent) ||
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 500);
   var fullscreenButton = document.getElementById("fullscreen-button");
+  var pauseButton = document.getElementById("pause-button");
   var toolbarTimer = null;
   var vlcUrl = document.getElementById("vlc-url");
 
@@ -262,18 +263,28 @@
     clearTimeout(toolbarTimer);
     player.classList.remove("idle");
     player.classList.toggle("big", on);
-    video.controls = !on; // the native controls would offer the upright iOS fullscreen again
     fullscreenButton.textContent = on ? "Verkleinern" : "Vollbild";
     if (on) showToolbar();
   }
-  fullscreenButton.hidden = !IPHONE;
+  function togglePlay() {
+    if (!video.paused) { video.pause(); return; }
+    var resumed = video.play();
+    if (resumed && resumed.catch) resumed.catch(function () {});
+  }
+  function showPlayState() { pauseButton.textContent = video.paused ? "▶\uFE0E" : "❚❚"; }
+  if (IPHONE) {
+    video.controls = false; // their fullscreen icon always opens the upright iOS player
+    pauseButton.hidden = false;
+    fullscreenButton.hidden = false;
+    pauseButton.addEventListener("click", togglePlay);
+    video.addEventListener("play", showPlayState);
+    video.addEventListener("pause", showPlayState);
+    video.addEventListener("emptied", showPlayState);
+  }
   fullscreenButton.addEventListener("click", function () { setBig(!player.classList.contains("big")); });
   video.addEventListener("click", function () {
+    if (IPHONE && video.paused) togglePlay(); // autoplay refused, or paused by a phone call
     if (!player.classList.contains("big")) return;
-    if (video.paused) { // e.g. after a phone call: there is no native play button in this mode
-      var resumed = video.play();
-      if (resumed && resumed.catch) resumed.catch(function () {});
-    }
     if (player.classList.contains("idle")) showToolbar();
     else { clearTimeout(toolbarTimer); player.classList.add("idle"); }
   });
