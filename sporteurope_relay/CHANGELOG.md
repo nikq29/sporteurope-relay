@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- Fixed: iPhone fullscreen: always load the current page, no upright iOS button
+
 ## 0.6.1
 
 - Fixed: confine the add-on with its own AppArmor profile
